@@ -1,0 +1,61 @@
+// LinkVault data model
+// Dev default: SQLite (zero-setup). Swap provider to "postgresql" and
+// point DATABASE_URL at Neon/Supabase for production — see README.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// SQLite has no native enum type, so Role is a plain string constrained by
+// application/Zod-level validation instead of the database. Values in use:
+// "ADMIN" | "MEMBER". If you switch to Postgres, feel free to promote this
+// back to a real `enum Role { ADMIN MEMBER }`.
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          String    @default("MEMBER")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  links         Link[]
+
+  @@index([email])
+}
+
+model Link {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  destination String
+  title       String?
+  ownerId     String
+  owner       User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  clicks      Click[]
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  @@index([ownerId])
+  @@index([slug])
+  @@index([createdAt])
+}
+
+model Click {
+  id         String   @id @default(cuid())
+  linkId     String
+  link       Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  referrer   String?
+  userAgent  String?
+  country    String?
+  createdAt  DateTime @default(now())
+
+  @@index([linkId])
+  @@index([createdAt])
+}
