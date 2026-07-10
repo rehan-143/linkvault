@@ -9,8 +9,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: linkvault_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: "file:./dev.db"
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/linkvault_ci"
       AUTH_SECRET: "ci-placeholder-secret-not-for-production-use-only"
       NEXTAUTH_URL: "http://localhost:3000"
       NEXT_PUBLIC_APP_URL: "http://localhost:3000"
@@ -34,7 +48,7 @@ jobs:
       - name: Unit tests
         run: npm run test
 
-      - name: Prisma migrate (SQLite, ephemeral)
+      - name: Prisma migrate (ephemeral Postgres)
         run: npx prisma migrate deploy
 
       - name: Build
