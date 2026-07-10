@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import argon2 from "argon2";
+import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { signupSchema } from "@/lib/validators";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not create account with those details." }, { status: 409 });
   }
 
-  const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+  const passwordHash = await bcrypt.hash(password, 12);
 
   const user = await db.user.create({
     data: { name, email, passwordHash },

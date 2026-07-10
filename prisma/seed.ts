@@ -1,14 +1,14 @@
 import { PrismaClient } from "@prisma/client";
-import argon2 from "argon2";
+import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const passwordHash = await argon2.hash("demo1234", { type: argon2.argon2id });
+  const passwordHash = await bcrypt.hash("demo1234", 12);
 
   const demoUser = await prisma.user.upsert({
     where: { email: "demo@demo.com" },
-    update: {},
+    update: { passwordHash },
     create: {
       name: "Demo User",
       email: "demo@demo.com",
